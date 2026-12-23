@@ -457,6 +457,54 @@ export function usePhilSysVerification() {
     }
   }, [clearPollTimers, verifyEVerify, verifyLegacyPhilID, verifyEPhilID]);
 
+  const scanImage = useCallback(async (file: File) => {
+    setIsVerifying(true);
+    clearPollTimers();
+    currentEVerifyTracking.current = null;
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/scan-image', {
+        method: 'POST',
+        body: formData,
+      });
+      const payload = await response.json().catch(() => null);
+
+      if (response.ok && payload?.result) {
+        const result = payload.result as VerificationResult;
+        setVerificationResult(result);
+
+        // Mirror the client pipeline: keep polling for eGovPH consent.
+        if (result.status === 'PENDING' && result.type === 'eVerify') {
+          const tracking = (result.data as { tracking_number?: string } | undefined)?.tracking_number;
+          if (tracking) {
+            pollEgovPhProfile(tracking);
+          }
+        }
+        return;
+      }
+
+      setVerificationResult({
+        status: response.status === 422 ? 'INVALID' : 'ERROR',
+        type: 'PhilID',
+        message: payload?.error ?? (response.status === 422
+          ? 'No QR code detected in the image'
+          : 'Image scan failed'),
+      });
+    } catch (error) {
+      console.error('Image scan error:', error);
+      setVerificationResult({
+        status: 'ERROR',
+        type: 'PhilID',
+        message: 'Image scan failed'
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  }, [clearPollTimers, pollEgovPhProfile]);
+
   const resetVerification = useCallback(() => {
     setVerificationResult(null);
     clearPollTimers();
@@ -467,6 +515,8 @@ export function usePhilSysVerification() {
     isVerifying,
     verificationResult,
     verifyQRCode,
-    resetVerification
+    scanImage,
+    resetVerification,
+    setVerificationResult
   };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import QRScanner from '@/components/QRScanner';
 import VerificationResult from '@/components/VerificationResult';
 import { usePhilSysVerification } from '@/hooks/usePhilSysVerification';
@@ -8,11 +8,39 @@ import { Shield, Scan } from 'lucide-react';
 
 export default function Home() {
   const [isScanning, setIsScanning] = useState(false);
-  const { isVerifying, verificationResult, verifyQRCode, resetVerification } = usePhilSysVerification();
+  const { isVerifying, verificationResult, verifyQRCode, scanImage, resetVerification, setVerificationResult } = usePhilSysVerification();
+
+  // ?demo=1 -> preview the card output with the official PhilSys sample holder
+  useEffect(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo')) {
+      setVerificationResult({
+        status: 'ACTIVATED',
+        type: 'PhilID',
+        message: 'Demo verification — sample PhilSys record.',
+        displayData: {
+          lastName: 'DELA CRUZ',
+          firstName: 'JUAN MIGUEL FERNANDO JOSEPH ANTHONY',
+          middleName: 'VILLANUEVA',
+          suffix: '',
+          sex: 'MALE',
+          dateOfBirth: 'January 01, 1980',
+          placeOfBirth: 'Quezon City, Metro Manila',
+          pcn: '123456781213',
+          dateOfIssuance: 'Not Printed',
+          bestCaptureFinger: 'Left Thumb, Right Index Finger',
+        },
+      });
+    }
+  }, [setVerificationResult]);
 
   const handleScanSuccess = async (decodedText: string) => {
     setIsScanning(false);
     await verifyQRCode(decodedText);
+  };
+
+  const handleImageScanSuccess = async (file: File) => {
+    setIsScanning(false);
+    await scanImage(file);
   };
 
   const handleScanAnother = () => {
@@ -53,6 +81,7 @@ export default function Home() {
 
               <QRScanner
                 onScanSuccess={handleScanSuccess}
+                onScanImageSuccess={handleImageScanSuccess}
                 onScanError={(error) => console.error('Scan error:', error)}
                 isScanning={isScanning}
                 onToggleScanning={toggleScanning}

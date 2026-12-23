@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Jimp from 'jimp';
+import { Jimp } from 'jimp';
 import jsQR from 'jsqr';
 
 import {
@@ -10,18 +10,72 @@ import {
   formatLegacyData,
 } from '@/lib/philsys/verification';
 import { formatDisplayData } from '@/lib/philsys/formatting';
+import { isEVerifyCandidate } from '@/lib/everify';
 import { PhilIDLegacy, VerificationResult } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 async function verifyQrString(qrString: string, request: NextRequest): Promise<VerificationResult> {
+  // Public eVerify values (PCNs, compact tokens) — mirrors the client pipeline.
+  if (isEVerifyCandidate(qrString)) {
+    try {
+      const origin = new URL(request.url).origin;
+      const response = await fetch(`${origin}/api/everify/check`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ value: qrString.trim() }),
+      });
+      const payload = await response.json().catch(() => null);
+
+      if (!response.ok || !payload?.normalized) {
+        return {
+          status: 'ERROR',
+          type: 'eVerify',
+          message: 'Failed to verify QR code via eVerify',
+        };
+      }
+
+      const isPending = payload.normalized?.type === 'eGovPH';
+
+      return {
+        status: isPending ? 'PENDING' : 'VALID',
+        type: 'eVerify',
+        message: isPending
+          ? 'Awaiting eGovPH consent. Ask the holder to confirm the request in the official app.'
+          : undefined,
+        data: payload.normalized?.payload ?? {},
+        displayData: payload.personalInfo,
+        extraDetails: Array.isArray(payload.details)
+          ? payload.details
+          : [{ label: 'QR Type', value: String(payload.normalized?.type ?? 'unknown') }],
+      };
+    } catch (error) {
+      console.error('[PhilSys] eVerify check failed:', error);
+      return {
+        status: 'ERROR',
+        type: 'eVerify',
+        message: 'eVerify verification failed',
+      };
+    }
+  }
+
   const version = checkVersion(qrString);
 
   if (version === 1) {
     let qrData: PhilIDLegacy;
     try {
-      qrData = JSON.parse(qrString);
+      const parsed: unknown = JSON.parse(qrString);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return {
+          status: 'INVALID',
+          type: 'PhilID',
+          message: 'Invalid legacy PhilID payload',
+        };
+      }
+      qrData = parsed as PhilIDLegacy;
     } catch (error) {
       console.error('[PhilSys] Failed to parse legacy QR JSON:', error);
       return {

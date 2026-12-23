@@ -11,6 +11,8 @@ export type EVerifyType =
 
 export interface EVerifyNormalized {
   type: EVerifyType;
+  // Upstream eVerify payload shape varies by qr_type.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   payload: Record<string, any>;
 }
 
@@ -51,6 +53,7 @@ export function isEVerifyCandidate(raw: string): boolean {
 /**
  * Simplify the upstream payload from /api/pub/qr/check
  */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeEVerifyCheck(response: any): EVerifyNormalized {
   const meta = response?.meta ?? response?.data?.meta ?? null;
   const dataPayload =

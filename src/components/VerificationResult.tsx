@@ -2,6 +2,7 @@
 
 import { CheckCircle, XCircle, AlertTriangle, WifiOff } from 'lucide-react';
 import { VerificationStatus, IDType, PersonalInfo, DetailItem } from '@/lib/types';
+import PhilIDCard from './PhilIDCard';
 
 interface VerificationResultProps {
   status: VerificationStatus;
@@ -103,60 +104,36 @@ export default function VerificationResult({
       )}
 
       {personalInfo && isSuccess && (
-        <section className="flex flex-col gap-4 border border-[var(--border)] bg-[var(--surface-muted)] p-4">
-          {(personalInfo.image || personalInfo.imageUrl) && (
-            <div className="flex items-center justify-center">
-              <img
-                src={personalInfo.image
-                  ? `data:image/png;base64,${personalInfo.image}`
-                  : personalInfo.imageUrl}
-                alt="ID Photo"
-                className="h-24 w-24 border border-[var(--border)] object-cover"
-              />
-            </div>
-          )}
-          <dl className="grid grid-cols-1 gap-3 text-xs uppercase tracking-wide text-blue-100">
-            <div className="flex justify-between border-b border-[var(--border)] pb-1">
-              <dt>Last Name</dt>
-              <dd>{personalInfo.lastName.toUpperCase()}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1">
-              <dt>First Name</dt>
-              <dd>{personalInfo.firstName.toUpperCase()}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1">
-              <dt>Middle Name</dt>
-              <dd>{personalInfo.middleName.toUpperCase()}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1">
-              <dt>Suffix</dt>
-              <dd>{personalInfo.suffix.toUpperCase()}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1">
-              <dt>Sex</dt>
-              <dd>{personalInfo.sex.toUpperCase()}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1 normal-case">
-              <dt>Date of Birth</dt>
-              <dd>{personalInfo.dateOfBirth}</dd>
-            </div>
-            <div className="flex flex-col gap-1 border-b border-[var(--border)] pb-2 text-left normal-case">
-              <dt className="text-xs uppercase tracking-[0.3em] text-blue-200">Place of Birth</dt>
-              <dd className="text-sm font-semibold text-[var(--foreground)]">{personalInfo.placeOfBirth.toUpperCase()}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1 normal-case">
-              <dt>PCN</dt>
-              <dd>{personalInfo.pcn}</dd>
-            </div>
-            <div className="flex justify-between border-b border-[var(--border)] pb-1 normal-case">
-              <dt>Date Issued</dt>
-              <dd>{personalInfo.dateOfIssuance}</dd>
-            </div>
-            <div className="flex flex-col gap-1 text-left normal-case">
-              <dt className="text-xs uppercase tracking-[0.3em] text-blue-200">Best Capture Finger</dt>
-              <dd className="text-sm font-semibold text-[var(--foreground)]">{personalInfo.bestCaptureFinger}</dd>
-            </div>
-          </dl>
+        <section className="flex flex-col gap-4">
+          <PhilIDCard personalInfo={personalInfo} />
+
+          <details className="border border-[var(--border)] bg-[var(--surface-muted)] p-4 text-xs uppercase tracking-wide text-blue-100">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.3em] text-blue-200">
+              Verification details
+            </summary>
+            <dl className="mt-3 grid grid-cols-1 gap-3">
+              <div className="flex justify-between border-b border-[var(--border)] pb-1">
+                <dt>Sex</dt>
+                <dd>{personalInfo.sex?.toUpperCase()}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--border)] pb-1">
+                <dt>Place of Birth</dt>
+                <dd>{personalInfo.placeOfBirth?.toUpperCase()}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--border)] pb-1 normal-case">
+                <dt>PCN</dt>
+                <dd>{personalInfo.pcn}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--border)] pb-1 normal-case">
+                <dt>Date Issued</dt>
+                <dd>{personalInfo.dateOfIssuance}</dd>
+              </div>
+              <div className="flex flex-col gap-1 text-left normal-case">
+                <dt className="text-xs uppercase tracking-[0.3em] text-blue-200">Best Capture Finger</dt>
+                <dd className="text-sm font-semibold text-[var(--foreground)]">{personalInfo.bestCaptureFinger}</dd>
+              </div>
+            </dl>
+          </details>
         </section>
       )}
 

@@ -43,11 +43,11 @@ export async function POST(request: Request) {
       personalInfo,
       details,
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
       {
         error: 'Unable to process eVerify request',
-        message: error?.message ?? 'Unknown error',
+        message: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     );
