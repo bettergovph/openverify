@@ -1,4 +1,6 @@
 declare module 'cbor-js' {
+  // cbor-js emits arbitrary COSE structures; callers treat the result as a loose map.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   export function decode(input: ArrayBuffer | Uint8Array): any;
   export function encode(value: unknown): Uint8Array;
 }
@@ -11,21 +13,6 @@ declare module 'base45' {
 declare module 'pako' {
   export function inflate(data: Uint8Array | ArrayBuffer, options?: Record<string, unknown>): Uint8Array;
   export function deflate(data: Uint8Array | ArrayBuffer, options?: Record<string, unknown>): Uint8Array;
-}
-
-declare module 'jimp' {
-  import type { Buffer } from 'node:buffer';
-
-  export interface Bitmap {
-    width: number;
-    height: number;
-    data: Buffer;
-  }
-
-  export default class Jimp {
-    bitmap: Bitmap;
-    static read(data: Buffer | ArrayBuffer | ArrayBufferView | string): Promise<Jimp>;
-  }
 }
 
 declare module 'jsqr' {

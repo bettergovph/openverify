@@ -105,13 +105,24 @@ export function usePhilSysVerification() {
             data: formattedData,
             displayData
           });
-        } else {
+        } else if (response.status === 400) {
+          // Upstream only returns 200 for an activated card; a 400 means
+          // the PCN is unknown/deactivated. Anything else (404, 401, 503…)
+          // is a transport/proxy failure, not a revocation.
           await pushStatus('REVOKED', 'PhilID');
           setVerificationResult({
             status: 'REVOKED',
             type: 'PhilID',
             data: formattedData,
             displayData
+          });
+        } else {
+          setVerificationResult({
+            status: 'ERROR',
+            type: 'PhilID',
+            data: formattedData,
+            displayData,
+            message: `PhilSys check returned HTTP ${response.status}`
           });
         }
       } catch (error) {
@@ -196,13 +207,21 @@ export function usePhilSysVerification() {
             data: objVal,
             displayData
           });
-        } else {
+        } else if (response.status === 400) {
           await pushStatus('REVOKED', 'ePhilID');
           setVerificationResult({
             status: 'REVOKED',
             type: 'ePhilID',
             data: objVal,
             displayData
+          });
+        } else {
+          setVerificationResult({
+            status: 'ERROR',
+            type: 'ePhilID',
+            data: objVal,
+            displayData,
+            message: `PhilSys check returned HTTP ${response.status}`
           });
         }
       } catch (error) {
@@ -457,6 +476,54 @@ export function usePhilSysVerification() {
     }
   }, [clearPollTimers, verifyEVerify, verifyLegacyPhilID, verifyEPhilID]);
 
+  const scanImage = useCallback(async (file: File) => {
+    setIsVerifying(true);
+    clearPollTimers();
+    currentEVerifyTracking.current = null;
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/scan-image', {
+        method: 'POST',
+        body: formData,
+      });
+      const payload = await response.json().catch(() => null);
+
+      if (response.ok && payload?.result) {
+        const result = payload.result as VerificationResult;
+        setVerificationResult(result);
+
+        // Mirror the client pipeline: keep polling for eGovPH consent.
+        if (result.status === 'PENDING' && result.type === 'eVerify') {
+          const tracking = (result.data as { tracking_number?: string } | undefined)?.tracking_number;
+          if (tracking) {
+            pollEgovPhProfile(tracking);
+          }
+        }
+        return;
+      }
+
+      setVerificationResult({
+        status: response.status === 422 ? 'INVALID' : 'ERROR',
+        type: 'PhilID',
+        message: payload?.error ?? (response.status === 422
+          ? 'No QR code detected in the image'
+          : 'Image scan failed'),
+      });
+    } catch (error) {
+      console.error('Image scan error:', error);
+      setVerificationResult({
+        status: 'ERROR',
+        type: 'PhilID',
+        message: 'Image scan failed'
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  }, [clearPollTimers, pollEgovPhProfile]);
+
   const resetVerification = useCallback(() => {
     setVerificationResult(null);
     clearPollTimers();
@@ -467,6 +534,8 @@ export function usePhilSysVerification() {
     isVerifying,
     verificationResult,
     verifyQRCode,
-    resetVerification
+    scanImage,
+    resetVerification,
+    setVerificationResult
   };
 }

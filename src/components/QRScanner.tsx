@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner, Html5QrcodeScanType } from 'html5-qrcode';
-import { Camera, Smartphone, Loader2 } from 'lucide-react';
+import { Camera, Smartphone, Upload, Loader2 } from 'lucide-react';
 
 interface QRScannerProps {
   onScanSuccess: (decodedText: string) => void;
+  onScanImageSuccess: (file: File) => void;
   onScanError?: (error: string) => void;
   isScanning: boolean;
   onToggleScanning: () => void;
@@ -13,13 +14,15 @@ interface QRScannerProps {
 
 export default function QRScanner({ 
   onScanSuccess, 
+  onScanImageSuccess,
   onScanError, 
   isScanning, 
   onToggleScanning 
 }: QRScannerProps) {
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
-  const [scanMode, setScanMode] = useState<'camera' | 'input' | null>(null);
+  const [scanMode, setScanMode] = useState<'camera' | 'input' | 'upload' | null>(null);
   const [manualInput, setManualInput] = useState('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [isMobile, setIsMobile] = useState(false);
 
   // Detect mobile device
@@ -117,7 +120,7 @@ export default function QRScanner({
     }
   };
 
-  const handleScanModeSelect = (mode: 'camera' | 'input') => {
+  const handleScanModeSelect = (mode: 'camera' | 'input' | 'upload') => {
     setScanMode(mode);
     if (mode === 'camera') {
       onToggleScanning();
@@ -142,6 +145,56 @@ export default function QRScanner({
           >
             <Smartphone className="h-5 w-5" />
             Manual Input
+          </button>
+          <button
+            onClick={() => handleScanModeSelect('upload')}
+            className="flex items-center justify-center gap-3 border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm font-semibold uppercase tracking-wide text-[var(--foreground)] hover:bg-[var(--primary-strong)] hover:text-white"
+          >
+            <Upload className="h-5 w-5" />
+            Upload Image
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (scanMode === 'upload') {
+    return (
+      <div className="flex flex-col gap-4">
+        <h2 className="text-base font-semibold uppercase tracking-wide text-blue-100">Upload QR Image</h2>
+        <p className="text-sm text-blue-200">
+          Upload a photo or screenshot containing a PhilSys QR code.
+        </p>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+          className="w-full border border-[var(--border)] bg-[var(--background)] p-2 text-sm text-[var(--foreground)] file:mr-3 file:border file:border-[var(--border)] file:bg-[var(--surface-muted)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wide file:text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+        />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={!uploadFile}
+            onClick={() => {
+              if (!uploadFile) return;
+              const file = uploadFile;
+              setUploadFile(null);
+              setScanMode(null);
+              onScanImageSuccess(file);
+            }}
+            className="flex-1 border border-[var(--border)] bg-[var(--primary)] px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white disabled:opacity-40"
+          >
+            Verify
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setUploadFile(null);
+              setScanMode(null);
+            }}
+            className="border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2 text-sm font-semibold uppercase tracking-wide text-[var(--foreground)] hover:bg-[var(--primary-strong)] hover:text-white"
+          >
+            Cancel
           </button>
         </div>
       </div>
