@@ -105,13 +105,24 @@ export function usePhilSysVerification() {
             data: formattedData,
             displayData
           });
-        } else {
+        } else if (response.status === 400) {
+          // Upstream only returns 200 for an activated card; a 400 means
+          // the PCN is unknown/deactivated. Anything else (404, 401, 503…)
+          // is a transport/proxy failure, not a revocation.
           await pushStatus('REVOKED', 'PhilID');
           setVerificationResult({
             status: 'REVOKED',
             type: 'PhilID',
             data: formattedData,
             displayData
+          });
+        } else {
+          setVerificationResult({
+            status: 'ERROR',
+            type: 'PhilID',
+            data: formattedData,
+            displayData,
+            message: `PhilSys check returned HTTP ${response.status}`
           });
         }
       } catch (error) {
@@ -196,13 +207,21 @@ export function usePhilSysVerification() {
             data: objVal,
             displayData
           });
-        } else {
+        } else if (response.status === 400) {
           await pushStatus('REVOKED', 'ePhilID');
           setVerificationResult({
             status: 'REVOKED',
             type: 'ePhilID',
             data: objVal,
             displayData
+          });
+        } else {
+          setVerificationResult({
+            status: 'ERROR',
+            type: 'ePhilID',
+            data: objVal,
+            displayData,
+            message: `PhilSys check returned HTTP ${response.status}`
           });
         }
       } catch (error) {

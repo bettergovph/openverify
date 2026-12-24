@@ -118,12 +118,22 @@ async function verifyQrString(qrString: string, request: NextRequest): Promise<V
         };
       }
 
+      if (response.status === 400) {
+        return {
+          status: 'REVOKED',
+          type: 'PhilID',
+          data: formattedData,
+          displayData,
+          message: 'PhilID is not activated',
+        };
+      }
+
       return {
-        status: 'REVOKED',
+        status: 'ERROR',
         type: 'PhilID',
         data: formattedData,
         displayData,
-        message: 'PhilID is not activated',
+        message: `PhilSys check returned HTTP ${response.status}`,
       };
     } catch (error) {
       console.error('[PhilSys] Online verification failed:', error);
@@ -168,12 +178,22 @@ async function verifyQrString(qrString: string, request: NextRequest): Promise<V
       };
     }
 
+    if (response.status === 400) {
+      return {
+        status: 'REVOKED',
+        type: 'ePhilID',
+        data: objVal,
+        displayData,
+        message: 'ePhilID is not activated',
+      };
+    }
+
     return {
-      status: 'REVOKED',
+      status: 'ERROR',
       type: 'ePhilID',
       data: objVal,
       displayData,
-      message: 'ePhilID is not activated',
+      message: `PhilSys check returned HTTP ${response.status}`,
     };
   } catch (error) {
     console.error('[PhilSys] Online verification failed:', error);
